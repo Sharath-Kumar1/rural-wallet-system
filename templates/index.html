@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Rural Wallet System</title>
+    <style>
+        body { font-family: Arial; margin: 30px; }
+        input, select, button { padding: 8px; margin: 5px 0; }
+        button { cursor: pointer; }
+        #walletSection { display: none; margin-top: 20px; }
+        #adminSection { margin-top: 40px; }
+        pre { background: #f4f4f4; padding: 10px; }
+    </style>
+</head>
+<body>
+
+<h1>Rural Wallet System</h1>
+
+<!-- ================= REGISTER ================= -->
+<div id="registerSection">
+    <h2>Create Account</h2>
+
+    <input id="name" placeholder="Name"><br>
+    <input id="email" placeholder="Email"><br>
+    <input id="phone" placeholder="Phone (+91XXXXXXXXXX)"><br>
+
+    <select id="gender">
+        <option value="">Select Gender</option>
+        <option>Male</option>
+        <option>Female</option>
+        <option>Other</option>
+    </select><br>
+
+    <input id="pin" placeholder="Create PIN"><br>
+
+    <button onclick="register()">Register</button>
+
+    <p id="registerMessage" style="color:red;"></p>
+</div>
+
+
+<!-- ================= WALLET ================= -->
+<div id="walletSection">
+    <h2>Wallet</h2>
+
+    <p>User ID: <b id="displayUserId"></b></p>
+
+    <input id="amount" placeholder="Amount"><br>
+    <input id="withdrawPin" placeholder="Enter PIN for Withdraw"><br>
+
+    <button onclick="addMoney()">Add Money</button>
+    <button onclick="withdraw()">Withdraw</button>
+    <button onclick="checkBalance()">Check Balance</button>
+
+    <p id="result" style="color:green;"></p>
+</div>
+
+
+<!-- ================= ADMIN PANEL ================= -->
+<div id="adminSection">
+    <h2>Admin Panel</h2>
+
+    <input id="adminPassword" placeholder="admin123
+">
+    <button onclick="viewUsers()">View Users</button>
+    <button onclick="viewTransactions()">View Transactions</button>
+
+    <pre id="adminResult"></pre>
+</div>
+
+
+<script>
+
+let currentUserId = "";
+
+// ================= REGISTER =================
+function register() {
+
+    const nameVal = document.getElementById("name").value.trim();
+    const emailVal = document.getElementById("email").value.trim();
+    const phoneVal = document.getElementById("phone").value.trim();
+    const genderVal = document.getElementById("gender").value.trim();
+    const pinVal = document.getElementById("pin").value.trim();
+
+    if (!nameVal || !emailVal || !phoneVal || !genderVal || !pinVal) {
+        document.getElementById("registerMessage").innerText =
+            "Please fill all fields!";
+        return;
+    }
+
+    fetch("http://127.0.0.1:5000/register", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+            name: nameVal,
+            email: emailVal,
+            phone: phoneVal,
+            gender: genderVal,
+            pin: pinVal
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+
+        if (data.user_id) {
+            currentUserId = data.user_id;
+
+            document.getElementById("registerSection").style.display = "none";
+            document.getElementById("walletSection").style.display = "block";
+            document.getElementById("displayUserId").innerText = currentUserId;
+
+            document.getElementById("registerMessage").innerText = "";
+        } else {
+            document.getElementById("registerMessage").innerText =
+                data.message;
+        }
+    })
+    .catch(err => {
+        console.error(err);
+        document.getElementById("registerMessage").innerText =
+            "Registration failed!";
+    });
+}
+
+
+// ================= ADD MONEY =================
+function addMoney() {
+
+    const amountVal = document.getElementById("amount").value;
+
+    if (!amountVal) {
+        document.getElementById("result").innerText =
+            "Enter amount!";
+        return;
+    }
+
+    fetch("http://127.0.0.1:5000/add_money", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+            user_id: currentUserId,
+            amount: amountVal
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        document.getElementById("result").innerText = data.message;
+    });
+}
+
+
+// ================= WITHDRAW =================
+function withdraw() {
+
+    const amountVal = document.getElementById("amount").value;
+    const pinVal = document.getElementById("withdrawPin").value;
+
+    if (!amountVal || !pinVal) {
+        document.getElementById("result").innerText =
+            "Enter amount and PIN!";
+        return;
+    }
+
+    fetch("http://127.0.0.1:5000/withdraw", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+            user_id: currentUserId,
+            amount: amountVal,
+            pin: pinVal
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        document.getElementById("result").innerText = data.message;
+    });
+}
+
+
+// ================= CHECK BALANCE =================
+function checkBalance() {
+
+    fetch("http://127.0.0.1:5000/balance/" + currentUserId)
+    .then(res => res.json())
+    .then(data => {
+        if (data.balance !== undefined) {
+            document.getElementById("result").innerText =
+                "Balance: ₹" + data.balance;
+        } else {
+            document.getElementById("result").innerText =
+                data.message;
+        }
+    });
+}
+
+
+// ================= ADMIN USERS =================
+function viewUsers() {
+
+    const adminPass = document.getElementById("adminPassword").value;
+
+    fetch("http://127.0.0.1:5000/admin/users", {
+        headers: {"Admin-Password": adminPass}
+    })
+    .then(res => res.json())
+    .then(data => {
+        document.getElementById("adminResult").innerText =
+            JSON.stringify(data, null, 2);
+    });
+}
+
+
+// ================= ADMIN TRANSACTIONS =================
+function viewTransactions() {
+
+    const adminPass = document.getElementById("adminPassword").value;
+
+    fetch("http://127.0.0.1:5000/admin/transactions", {
+        headers: {"Admin-Password": adminPass}
+    })
+    .then(res => res.json())
+    .then(data => {
+        document.getElementById("adminResult").innerText =
+            JSON.stringify(data, null, 2);
+    });
+}
+
+</script>
+
+</body>
+</html>
